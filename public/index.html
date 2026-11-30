@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Penjualan Lapak</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#f5f3ee;--card:#fff;--tx:#1f2421;--mut:#6b7280;--bd:#e2ded4;--ac:#1f7a4d;--acx:#fff;--bad:#c0392b;--hl:#eaf4ee}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151a17;--card:#1e2521;--tx:#eceee9;--mut:#9aa39c;--bd:#303a34;--ac:#4cc38a;--acx:#0f1a14;--bad:#ff7b6b;--hl:#22322a}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 2px}.sub{color:var(--mut);margin:0 0 14px;font-size:13px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px}
+label{font-size:12px;color:var(--mut);display:block;margin-bottom:3px}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;min-width:0}
+td input{width:100%;max-width:110px;text-align:right}
+.btn{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.d{background:transparent;color:var(--bad);border:1px solid var(--bd)}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}
+tfoot td{font-weight:700;background:var(--hl);border-bottom:0}
+.neg{color:var(--bad);font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi div{background:var(--hl);border-radius:12px;padding:12px}.kpi b{display:block;font-size:19px}.kpi span{font-size:12px;color:var(--mut)}
+.hint{font-size:12px;color:var(--mut);margin:8px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ac);color:var(--acx);padding:10px 16px;border-radius:20px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
+#toast.s{opacity:1}
+.v{display:none}.v.on{display:block}
+@media print{nav,.bar button,.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🧾 Laporan Penjualan Lapak</h1>
+<p class="sub">Catat stok awal, stok masuk, dan stok akhir tiap hari. Terjual &amp; rupiah dihitung otomatis. <b id="sync"></b></p>
+<nav>
+<button data-t="harian" class="on">Input Harian</button>
+<button data-t="laporan">Laporan</button>
+<button data-t="produk">Produk &amp; Harga</button>
+</nav>
+
+<section id="harian" class="v on">
+<div class="c">
+<div class="bar"><div><label>Tanggal</label><input type="date" id="tgl"></div><div><label>Lokasi</label><select id="lok"><option>Terminal</option><option>Bazar</option><option>CFD</option></select></div>
+<button class="btn" id="simpan">Simpan Data Hari Ini</button></div>
+<div id="hariLbl" class="sub"></div>
+<div class="kpi"><div><span>Total rupiah terjual hari ini</span><b id="bigR" style="font-size:26px">Rp 0</b></div><div><span>Pembayaran QRIS (Rp) − dikurangkan</span><input id="qris" type="number" min="0" placeholder="0" style="width:100%;font-size:20px;font-weight:700;text-align:left"></div><div><span>Pembayaran Cash (Total − QRIS)</span><b id="bigC" style="font-size:26px">Rp 0</b></div><div><span>Total item terjual</span><b id="bigI" style="font-size:26px">0</b></div></div>
+<div class="sc"><table><thead><tr><th>Produk</th><th>Harga</th><th>Stok Awal</th><th>Masuk</th><th>Stok Akhir</th><th>Terjual</th><th>Total Rp</th></tr></thead>
+<tbody id="rows"></tbody><tfoot id="foot"></tfoot></table></div>
+<p class="hint">Stok awal kosong setiap hari, isi manual sesuai stok pagi. Terjual = Awal + Masuk − Akhir, total rupiah langsung terhitung otomatis saat mengetik.</p>
+</div>
+</section>
+
+<section id="laporan" class="v">
+<div class="c">
+<div class="bar"><div><label>Dari</label><input type="date" id="dari"></div><div><label>Sampai</label><input type="date" id="sampai"></div><div><label>Lokasi</label><select id="fl"><option value="">Semua</option><option>Terminal</option><option>Bazar</option><option>CFD</option></select></div>
+<button class="btn g" onclick="window.print()">Cetak</button></div>
+<div class="kpi" id="kpi"></div>
+<h3 style="margin:6px 0">Per Hari</h3>
+<div class="sc"><table><thead><tr><th>Tanggal</th><th>Lokasi</th><th>Item Terjual</th><th>Total Rp</th><th>QRIS (Rp)</th><th>Cash</th><th class="noprint"></th></tr></thead><tbody id="perHari"></tbody></table></div>
+<h3 style="margin:16px 0 6px">Per Lokasi</h3>
+<div class="sc"><table><thead><tr><th>Lokasi</th><th>Item</th><th>Total Rp</th><th>QRIS</th><th>Cash</th></tr></thead><tbody id="perLok"></tbody></table></div>
+<h3 style="margin:16px 0 6px">Per Produk</h3>
+<div class="sc"><table><thead><tr><th>Produk</th><th>Terjual</th><th>Total Rp</th></tr></thead><tbody id="perProd"></tbody><tfoot id="perProdF"></tfoot></table></div>
+</div>
+</section>
+
+<section id="produk" class="v">
+<div class="c">
+<div class="bar"><div><label>Nama produk</label><input id="pn" placeholder="mis. Kopi Susu"></div><div><label>Harga (Rp)</label><input id="ph" type="number" min="0" placeholder="5000"></div><button class="btn" id="tambah">Tambah</button></div>
+<div class="sc"><table><thead><tr><th>Produk</th><th>Harga</th><th></th></tr></thead><tbody id="plist"></tbody></table></div>
+<p class="hint">Perubahan harga hanya berlaku untuk hari yang belum disimpan; data hari lama tetap memakai harga saat disimpan.</p>
+</div>
+<div class="c"><h3 style="margin:0 0 6px">☁ Sinkron antar HP</h3>
+<label>Opsional: URL Google Apps Script (kosongkan untuk memakai penyimpanan Netlify otomatis)</label>
+<div class="bar"><input id="api" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;text-align:left"><button class="btn" id="apiSave">Simpan &amp; Hubungkan</button></div>
+<p class="hint">Isi URL yang sama di semua HP. Kosongkan lalu simpan untuk mode lokal (tanpa sinkron).</p></div>
+</section>
+</div>
+<div id="toast"></div>
+
+<script>
+const K='lapak_laporan_v1';
+let db={products:[],days:{}};
+try{const s=localStorage.getItem(K);if(s)db=JSON.parse(s)}catch(e){}
+if(!db.products)db.products=[];if(!db.days)db.days={};if(!db.qris)db.qris={};let lastTot=0;const LOKS=['Terminal','Bazar','CFD'];
+for(const t of ['days','qris'])for(const k of Object.keys(db[t]))if(!k.includes('|')){db[t][k+'|Terminal']=db[t][k];delete db[t][k]}
+const $=id=>document.getElementById(id);
+const rp=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID');
+const num=v=>Math.max(0,parseFloat(v)||0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function persist(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('Gagal menyimpan di browser')}}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('s');setTimeout(()=>t.classList.remove('s'),1600)}
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const hari=d=>new Date(d+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id===b.dataset.t));
+ if(b.dataset.t==='laporan')renderLap();if(b.dataset.t==='harian')renderHarian();if(b.dataset.t==='produk')renderProduk();
+});
+
+/* ---------- Harian ---------- */
+function prevAkhir(date,pid){
+ const ks=Object.keys(db.days).filter(k=>k<date).sort().reverse();
+ for(const k of ks){const r=db.days[k][pid];if(r)return r.akhir}
+ return 0;
+}
+function renderHarian(){formDirty=false;
+ const d=$('tgl').value,dk=d+'|'+$('lok').value,sd=LOKS.filter(l=>db.days[d+'|'+l]);$('hariLbl').textContent=d?hari(d)+' - '+$('lok').value+(sd.length?'  ✓ tersimpan: '+sd.join(', '):''):'';$('qris').value=db.qris[dk]||'';
+ const sv=db.days[dk]||{};
+ if(!db.products.length){$('rows').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--mut);padding:20px">Belum ada produk. Tambahkan dulu di tab “Produk &amp; Harga”.</td></tr>';$('foot').innerHTML='';return}
+ $('rows').innerHTML=db.products.map(p=>{
+  const r=sv[p.id];const h=r?r.harga:p.price;
+  const aw=r?r.awal:'',ms=r?r.masuk:0,ak=r?r.akhir:'';
+  return `<tr data-id="${p.id}" data-h="${h}"><td>${esc(p.name)}</td><td>${rp(h)}</td>
+  <td><input type="number" min="0" class="aw" value="${aw}" placeholder="isi"></td>
+  <td><input type="number" min="0" class="ms" value="${ms}"></td>
+  <td><input type="number" min="0" class="ak" value="${ak}" placeholder="isi"></td>
+  <td class="tj">0</td><td class="tr">Rp 0</td></tr>`}).join('');
+ hitung();
+}
+function hitung(){
+ let ti=0,tr=0;
+ document.querySelectorAll('#rows tr[data-id]').forEach(tr_=>{
+  const aw=num(tr_.querySelector('.aw').value),ms=num(tr_.querySelector('.ms').value),akv=tr_.querySelector('.ak').value;
+  const tj=akv===''?0:aw+ms-num(akv),h=+tr_.dataset.h;
+  const c=tr_.querySelector('.tj');c.textContent=tj;c.className='tj'+(tj<0?' neg':'');
+  tr_.querySelector('.tr').textContent=rp(Math.max(0,tj)*h);
+  if(tj>0){ti+=tj;tr+=tj*h}
+ });
+ $('foot').innerHTML=`<tr><td colspan="5">Total hari ini</td><td>${ti}</td><td>${rp(tr)}</td></tr>`;
+ $('bigR').textContent=rp(tr);$('bigI').textContent=ti;lastTot=tr;const q=num($('qris').value),cs=tr-q,bc=$('bigC');bc.textContent=rp(cs);bc.className=cs<0?'neg':'';
+}
+$('rows').addEventListener('input',hitung);$('qris').addEventListener('input',hitung);
+$('simpan').onclick=()=>{
+ const d=$('tgl').value;if(!d)return toast('Pilih tanggal');
+ const out={};let bad=false;
+ document.querySelectorAll('#rows tr[data-id]').forEach(r=>{
+  const awal=num(r.querySelector('.aw').value),masuk=num(r.querySelector('.ms').value),akv=r.querySelector('.ak').value;
+  const akhir=akv===''?awal+masuk:num(akv);
+  if(akhir>awal+masuk)bad=true;
+  out[r.dataset.id]={awal,masuk,akhir,harga:+r.dataset.h};
+ });
+ if(bad)return toast('Stok akhir melebihi stok awal + masuk, periksa lagi');
+ const dk=d+'|'+$('lok').value,qv=num($('qris').value);if(qv>lastTot)return toast('QRIS melebihi total penjualan');db.qris[dk]=qv;db.days[dk]=out;persist();cset('hari',dk,{key:dk,rows:out,qris:qv});renderHarian();toast('Tersimpan ✓ '+$('lok').value);
+};
+$('tgl').onchange=renderHarian;$('lok').onchange=renderHarian;
+
+/* ---------- Laporan ---------- */
+function renderLap(){
+ const a=$('dari').value,b=$('sampai').value;
+ const fl=$('fl').value;const ks=Object.keys(db.days).filter(k=>{const [dd,ll]=k.split('|');return (!a||dd>=a)&&(!b||dd<=b)&&(!fl||ll===fl)}).sort();const lk={};const nd=new Set(ks.map(k=>k.split('|')[0])).size;
+ const prod={};let gi=0,gr=0,gq=0;
+ $('perHari').innerHTML=ks.map(k=>{
+  let i=0,r=0;
+  for(const pid in db.days[k]){const x=db.days[k][pid];const t=Math.max(0,x.awal+x.masuk-x.akhir);i+=t;r+=t*x.harga;
+   const p=db.products.find(q=>q.id===pid);const nm=p?p.name:'(dihapus)';
+   (prod[pid]=prod[pid]||{n:nm,q:0,r:0});prod[pid].q+=t;prod[pid].r+=t*x.harga}
+  const q=db.qris[k]||0,ll=k.split('|')[1];gi+=i;gr+=r;gq+=q;(lk[ll]=lk[ll]||{i:0,r:0,q:0});lk[ll].i+=i;lk[ll].r+=r;lk[ll].q+=q;return `<tr><td>${hari(k.split('|')[0])}</td><td>${ll}</td><td>${i}</td><td>${rp(r)}</td><td><input class="qin" type="number" min="0" data-d="${k}" value="${q||''}" placeholder="0"></td><td>${rp(r-q)}</td><td class="noprint"><button class="btn g salin" data-d="${k}">Salin</button></td></tr>`}).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--mut)">Belum ada data pada rentang ini</td></tr>';
+ const pl=Object.values(prod).sort((x,y)=>y.r-x.r);
+ $('perProd').innerHTML=pl.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.q}</td><td>${rp(p.r)}</td></tr>`).join('');
+ $('perProdF').innerHTML=`<tr><td>Total</td><td>${gi}</td><td>${rp(gr)}</td></tr>`;
+ $('perLok').innerHTML=Object.keys(lk).map(n=>`<tr><td>${n}</td><td>${lk[n].i}</td><td>${rp(lk[n].r)}</td><td>${rp(lk[n].q)}</td><td>${rp(lk[n].r-lk[n].q)}</td></tr>`).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--mut)">Belum ada data</td></tr>';
+ $('kpi').innerHTML=`<div><span>Total penjualan</span><b>${rp(gr)}</b></div><div><span>Item terjual</span><b>${gi}</b></div><div><span>Pembayaran QRIS</span><b>${rp(gq)}</b></div><div><span>Pembayaran Cash</span><b>${rp(gr-gq)}</b></div><div><span>Hari tercatat</span><b>${nd}</b></div><div><span>Rata-rata / hari</span><b>${rp(nd?gr/nd:0)}</b></div>`;
+}
+$('dari').onchange=$('sampai').onchange=$('fl').onchange=renderLap;
+
+function teks(k){
+ const x=db.days[k],L=['LAPORAN PENJUALAN',hari(k.split('|')[0])+' - '+k.split('|')[1],''];let ti=0,tr=0;
+ Object.keys(x).forEach(pid=>{const r=x[pid],p=db.products.find(q=>q.id===pid),t=Math.max(0,r.awal+r.masuk-r.akhir);ti+=t;tr+=t*r.harga;
+  L.push(`${p?p.name:'(dihapus)'} @${rp(r.harga)}\n  Awal ${r.awal} | Masuk ${r.masuk} | Akhir ${r.akhir} | Terjual ${t} = ${rp(t*r.harga)}`)});
+ const q=db.qris[k]||0;L.push('','Total item terjual: '+ti,'TOTAL: '+rp(tr),'QRIS: '+rp(q),'CASH: '+rp(tr-q));return L.join('\n');
+}
+function salin(t){
+ const ok=()=>toast('Laporan tersalin ✓');
+ const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('Gagal menyalin')}a.remove()};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
+}
+$('perHari').addEventListener('click',e=>{const b=e.target.closest('.salin');if(b)salin(teks(b.dataset.d))});
+$('perHari').addEventListener('change',e=>{const i=e.target.closest('.qin');if(!i)return;const d=i.dataset.d,v=num(i.value);let t=0;for(const pid in db.days[d]){const x=db.days[d][pid];t+=Math.max(0,x.awal+x.masuk-x.akhir)*x.harga}
+ if(v>t){toast('QRIS melebihi total penjualan');renderLap();return}
+ db.qris[d]=v;persist();cset('hari',d,{key:d,rows:db.days[d],qris:v});renderLap();toast('QRIS tersimpan ✓')});
+
+/* ---------- Produk ---------- */
+function renderProduk(){
+ $('plist').innerHTML=db.products.map(p=>`<tr data-id="${p.id}"><td><input class="pnm" value="${esc(p.name)}" style="text-align:left;max-width:100%"></td><td><input class="phg" type="number" min="0" value="${p.price}"></td><td><button class="btn d hapus">Hapus</button></td></tr>`).join('')||'<tr><td colspan="3" style="text-align:center;color:var(--mut)">Belum ada produk</td></tr>';
+}
+$('plist').addEventListener('change',e=>{
+ const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=db.products.find(x=>x.id===tr.dataset.id);
+ p.name=tr.querySelector('.pnm').value.trim()||p.name;p.price=num(tr.querySelector('.phg').value);persist();cset('produk',p.id,p);toast('Diperbarui ✓');
+});
+$('plist').addEventListener('click',e=>{
+ if(!e.target.classList.contains('hapus'))return;
+ const b=e.target;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Yakin?';setTimeout(()=>{b.dataset.c='';b.textContent='Hapus'},2500);return}
+ const id=b.closest('tr').dataset.id;db.products=db.products.filter(p=>p.id!==id);persist();cdel('produk',id);renderProduk();
+});
+$('tambah').onclick=()=>{
+ const n=$('pn').value.trim(),h=num($('ph').value);if(!n)return toast('Isi nama produk');
+ const np={id:'p'+Date.now().toString(36),name:n,price:h};db.products.push(np);persist();cset('produk',np.id,np);$('pn').value=$('ph').value='';renderProduk();toast('Produk ditambah ✓');
+};
+
+/* init */
+const today=new Date();
+$('tgl').value=iso(today);$('sampai').value=iso(today);$('dari').value=iso(new Date(today.getFullYear(),today.getMonth(),1));
+renderHarian();renderProduk();
+
+/* ---------- Sinkron Google Sheets ---------- */
+var formDirty=false;
+let API='';try{API=localStorage.getItem('lapak_api')||''}catch(e){}
+if(!API&&location.protocol.indexOf('http')===0)API='/api/data';
+const did=k=>k.replace('|','_');
+const setS=t=>{$('sync').textContent=t};
+const typing=sel=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest(sel))};
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#rows,#qris'))formDirty=true});
+const dirty=new Map();let busy=false;
+async function call(b){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)});const j=await r.json();if(!j.ok)throw 0;return j}
+function cset(c,k,data){if(!API)return;const id=c==='hari'?did(k):k;dirty.set(c+'/'+id,{op:'set',c,id,data});flush()}
+function cdel(c,id){if(!API)return;dirty.set(c+'/'+id,{op:'del',c,id});flush()}
+async function flush(){
+ if(busy||!API||!dirty.size)return;busy=true;
+ try{for(const [k,b] of [...dirty]){await call(b);if(dirty.get(k)===b)dirty.delete(k)}setS('\u2601 Tersinkron')}
+ catch(e){setS('\u26a0 Offline, akan dicoba lagi')}
+ busy=false;
+}
+async function pull(force){
+ if(!API||busy||dirty.size)return;
+ if(!force&&typing('#rows,#qris,#plist,.qin'))return;
+ try{
+  const r=await fetch(API+(API.includes('?')?'&':'?')+'t='+Date.now());const j=await r.json();if(!j.ok)throw 0;
+  if(!j.produk.length&&!j.hari.length){
+   db.products.forEach(p=>cset('produk',p.id,p));
+   for(const k in db.days)cset('hari',k,{key:k,rows:db.days[k],qris:db.qris[k]||0});
+   setS('\u2601 Tersinkron');return;
+  }
+  const dd={},qq={};j.hari.forEach(v=>{dd[v.key]=v.rows;qq[v.key]=v.qris||0});
+  const pr=j.produk.sort((a,b)=>a.id<b.id?-1:1);
+  const same=JSON.stringify([pr,dd,qq])===JSON.stringify([db.products,db.days,db.qris]);
+  if(!same){db.products=pr;db.days=dd;db.qris=qq;persist();
+   if(!formDirty||force)renderHarian();
+   renderProduk();if($('laporan').classList.contains('on'))renderLap()}
+  setS('\u2601 Tersinkron');
+ }catch(e){setS('\u26a0 Offline, memakai data perangkat')}
+}
+$('apiSave').onclick=()=>{
+ API=$('api').value.trim();try{localStorage.setItem('lapak_api',API)}catch(e){}
+ if(API){setS('\u2601 Menghubungkan...');pull(true);toast('Terhubung, mengecek data...')}else{setS('(mode lokal: data hanya di perangkat ini)');toast('Sinkron dimatikan')}
+};
+$('api').value=API;
+if(API){setS('\u2601 Menghubungkan...');pull(true)}else setS('(mode lokal: belum terhubung ke Google Sheets)');
+setInterval(()=>{flush();pull()},15000);
+</script>
+</body>
+</html>
